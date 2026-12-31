@@ -35,6 +35,10 @@
 #include <VBox/err.h>
 #include <VBox/hgcmsvc.h>
 #include <VBox/log.h>
+#ifdef Linux
+# undef Linux /* Clashes with identifiers in the Main API bindings; restored below. */
+# define CR_RESTORE_LINUX_DEFINE
+#endif
 #include <VBox/com/array.h>
 #include <VBox/com/ErrorInfo.h>
 #include <VBox/com/VirtualBox.h>
@@ -42,6 +46,10 @@
 #include <VBox/HostServices/VBoxCrOpenGLSvc.h>
 #include <VBox/vmm/ssm.h>
 #include <VBox/VBoxOGL.h>
+extern "C" DECLEXPORT(int) VBoxOglSetScaleFactor(uint32_t idScreen, double dScaleFactorW, double dScaleFactorH);
+#ifdef CR_RESTORE_LINUX_DEFINE
+# define Linux 1
+#endif
 
 #include "cr_mem.h"
 #include "cr_server.h"
@@ -58,7 +66,7 @@
 PVBOXHGCMSVCHELPERS g_pHelpers;
 static IConsole* g_pConsole = NULL;
 static uint32_t g_u32ScreenCount = 0;
-static PVM g_pVM = NULL;
+static void *g_pVM = NULL; /* Opaque; only used as a "VM is known" marker these days. */
 static uint32_t g_u32fCrHgcmDisabled = 0;
 
 static const char *gszVBoxOGLSSMMagic = "***OpenGL state data***";
@@ -155,11 +163,11 @@ static DECLCALLBACK(int) svcDisconnect (void *, uint32_t u32ClientID, void *pvCl
     return rc;
 }
 
-static DECLCALLBACK(int) svcSaveState(void *, uint32_t u32ClientID, void *pvClient, PSSMHANDLE pSSM)
+static DECLCALLBACK(int) svcSaveState(void *, uint32_t u32ClientID, void *pvClient, PSSMHANDLE pSSM, PCVMMR3VTABLE pVMM)
 {
     int rc = VINF_SUCCESS;
 
-    RT_NOREF(u32ClientID, pvClient);
+    RT_NOREF(u32ClientID, pvClient, pVMM);
 
     Log(("SHARED_CROPENGL svcSaveState: u32ClientID = %d\n", u32ClientID));
 
@@ -207,7 +215,7 @@ static DECLCALLBACK(int) svcSaveState(void *, uint32_t u32ClientID, void *pvClie
     return VINF_SUCCESS;
 }
 
-static DECLCALLBACK(int) svcLoadState(void *, uint32_t u32ClientID, void *pvClient, PSSMHANDLE pSSM, uint32_t uVersion)
+static DECLCALLBACK(int) svcLoadState(void *, uint32_t u32ClientID, void *pvClient, PSSMHANDLE pSSM, PCVMMR3VTABLE pVMM, uint32_t uVersion)
 {
     RT_NOREF(u32ClientID, pvClient, uVersion);
     int rc = VINF_SUCCESS;
@@ -322,12 +330,11 @@ static void svcClientVersionUnsupported(uint32_t minor, uint32_t major)
     /*MS's opengl32 tries to load our ICD around 30 times on failure...this is to prevent unnecessary spam*/
     static int shown = 0;
 
-    if (g_pVM && !shown)
+    if (!shown)
     {
-        VMSetRuntimeError(g_pVM, VMSETRTERR_FLAGS_NO_WAIT, "3DSupportIncompatibleAdditions",
-        "An attempt by the virtual machine to use hardware 3D acceleration failed. "
-        "The version of the Guest Additions installed in the virtual machine does not match the "
-        "version of VirtualBox on the host. Please install appropriate Guest Additions to fix this issue");
+        LogRel(("OpenGL: An attempt by the virtual machine to use hardware 3D acceleration failed. "
+                "The Guest Additions in the virtual machine do not match what the host 3D service expects "
+                "(the legacy 3D service needs the 6.0.x Guest Additions).\n"));
         shown = 1;
     }
 }
@@ -871,6 +878,7 @@ static void crScreenshotHandle(CRVBOXHGCMTAKESCREENSHOT *pScreenshot, uint32_t i
 static int svcHostCallPerform(uint32_t u32Function, uint32_t cParms, VBOXHGCMSVCPARM paParms[])
 {
     int rc = VINF_SUCCESS;
+    HRESULT hrc = S_OK; /* Used by the CHECK_ERROR_XXX macros. */
 
     Log(("SHARED_CROPENGL svcHostCall: fn = %d, cParms = %d, pparms = %d\n", u32Function, cParms, paParms));
 
@@ -948,7 +956,9 @@ static int svcHostCallPerform(uint32_t u32Function, uint32_t cParms, VBOXHGCMSVC
                     ULONG monitorCount, i, w, h;
 
                     CHECK_ERROR_BREAK(pConsole, COMGETTER(Machine)(pMachine.asOutParam()));
-                    CHECK_ERROR_BREAK(pMachine, COMGETTER(MonitorCount)(&monitorCount));
+                    ComPtr<IGraphicsAdapter> pGraphicsAdapter;
+                    CHECK_ERROR_BREAK(pMachine, COMGETTER(GraphicsAdapter)(pGraphicsAdapter.asOutParam()));
+                    CHECK_ERROR_BREAK(pGraphicsAdapter, COMGETTER(MonitorCount)(&monitorCount));
                     CHECK_ERROR_BREAK(pConsole, COMGETTER(Display)(pDisplay.asOutParam()));
 
                     g_pConsole = pConsole;
@@ -962,7 +972,7 @@ static int svcHostCallPerform(uint32_t u32Function, uint32_t cParms, VBOXHGCMSVC
 
                     for (i=0; i<monitorCount; ++i)
                     {
-                        CHECK_ERROR_RET(pDisplay, QueryFramebuffer(i, pFramebuffer.asOutParam()), rc);
+                        CHECK_ERROR_RET(pDisplay, QueryFramebuffer(i, pFramebuffer.asOutParam()), VERR_GENERAL_FAILURE);
 
                         if (!pFramebuffer)
                         {
@@ -971,12 +981,12 @@ static int svcHostCallPerform(uint32_t u32Function, uint32_t cParms, VBOXHGCMSVC
                         }
                         else
                         {
-                            CHECK_ERROR_RET(pFramebuffer, COMGETTER(WinId)(&winId), rc);
-                            CHECK_ERROR_RET(pFramebuffer, COMGETTER(Width)(&w), rc);
-                            CHECK_ERROR_RET(pFramebuffer, COMGETTER(Height)(&h), rc);
+                            CHECK_ERROR_RET(pFramebuffer, COMGETTER(WinId)(&winId), VERR_GENERAL_FAILURE);
+                            CHECK_ERROR_RET(pFramebuffer, COMGETTER(Width)(&w), VERR_GENERAL_FAILURE);
+                            CHECK_ERROR_RET(pFramebuffer, COMGETTER(Height)(&h), VERR_GENERAL_FAILURE);
                             ULONG dummy;
                             GuestMonitorStatus_T monitorStatus;
-                            CHECK_ERROR_RET(pDisplay, GetScreenResolution(i, &dummy, &dummy, &dummy, &xo, &yo, &monitorStatus), rc);
+                            CHECK_ERROR_RET(pDisplay, GetScreenResolution(i, &dummy, &dummy, &dummy, &xo, &yo, &monitorStatus), VERR_GENERAL_FAILURE);
 
                             rc = crVBoxServerMapScreen(i, xo, yo, w, h, winId);
                             AssertRCReturn(rc, rc);
@@ -1007,11 +1017,11 @@ static int svcHostCallPerform(uint32_t u32Function, uint32_t cParms, VBOXHGCMSVC
             else
             {
                 /* Fetch parameters. */
-                PVM pVM = (PVM)paParms[0].u.pointer.addr;
+                void *pVM = paParms[0].u.pointer.addr;
                 uint32_t  cbData = paParms[0].u.pointer.size;
 
                 /* Verify parameters values. */
-                if (cbData != sizeof (PVM))
+                if (cbData != sizeof (void *))
                 {
                     rc = VERR_INVALID_PARAMETER;
                 }
@@ -1072,8 +1082,8 @@ static int svcHostCallPerform(uint32_t u32Function, uint32_t cParms, VBOXHGCMSVC
                 ULONG w, h;
 
                 Assert(g_pConsole);
-                CHECK_ERROR_RET(g_pConsole, COMGETTER(Display)(pDisplay.asOutParam()), rc);
-                CHECK_ERROR_RET(pDisplay, QueryFramebuffer(screenId, pFramebuffer.asOutParam()), rc);
+                CHECK_ERROR_RET(g_pConsole, COMGETTER(Display)(pDisplay.asOutParam()), VERR_GENERAL_FAILURE);
+                CHECK_ERROR_RET(pDisplay, QueryFramebuffer(screenId, pFramebuffer.asOutParam()), VERR_GENERAL_FAILURE);
 
                 crServerVBoxCompositionSetEnableStateGlobal(GL_FALSE);
 
@@ -1425,6 +1435,9 @@ static int svcHostCallPerform(uint32_t u32Function, uint32_t cParms, VBOXHGCMSVC
             rc = VERR_NOT_IMPLEMENTED;
             break;
     }
+
+    if (FAILED(hrc) && RT_SUCCESS(rc))
+        rc = VERR_GENERAL_FAILURE; /* A Main API call failed; details were logged by the CHECK_ERROR macro. */
 
     LogFlow(("svcHostCall: rc = %Rrc\n", rc));
     return rc;

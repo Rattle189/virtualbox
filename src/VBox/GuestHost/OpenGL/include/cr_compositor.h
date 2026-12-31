@@ -29,9 +29,9 @@ RT_C_DECLS_BEGIN
 struct VBOXVR_SCR_COMPOSITOR_ENTRY;
 struct VBOXVR_SCR_COMPOSITOR;
 
-typedef DECLCALLBACK(void) FNVBOXVRSCRCOMPOSITOR_ENTRY_RELEASED(const struct VBOXVR_SCR_COMPOSITOR *pCompositor,
+typedef DECLCALLBACKTYPE(void, FNVBOXVRSCRCOMPOSITOR_ENTRY_RELEASED,(const struct VBOXVR_SCR_COMPOSITOR *pCompositor,
                                                                 struct VBOXVR_SCR_COMPOSITOR_ENTRY *pEntry,
-                                                                struct VBOXVR_SCR_COMPOSITOR_ENTRY *pReplacingEntry);
+                                                                struct VBOXVR_SCR_COMPOSITOR_ENTRY *pReplacingEntry));
 typedef FNVBOXVRSCRCOMPOSITOR_ENTRY_RELEASED *PFNVBOXVRSCRCOMPOSITOR_ENTRY_RELEASED;
 
 
@@ -70,8 +70,8 @@ typedef VBOXVR_SCR_COMPOSITOR *PVBOXVR_SCR_COMPOSITOR;
 typedef VBOXVR_SCR_COMPOSITOR const *PCVBOXVR_SCR_COMPOSITOR;
 
 
-typedef DECLCALLBACK(bool) FNVBOXVRSCRCOMPOSITOR_VISITOR(PVBOXVR_SCR_COMPOSITOR pCompositor, PVBOXVR_SCR_COMPOSITOR_ENTRY pEntry,
-                                                         void *pvVisitor);
+typedef DECLCALLBACKTYPE(bool, FNVBOXVRSCRCOMPOSITOR_VISITOR,(PVBOXVR_SCR_COMPOSITOR pCompositor, PVBOXVR_SCR_COMPOSITOR_ENTRY pEntry,
+                                                         void *pvVisitor));
 typedef FNVBOXVRSCRCOMPOSITOR_VISITOR *PFNVBOXVRSCRCOMPOSITOR_VISITOR;
 
 DECLINLINE(void) CrVrScrCompositorEntryInit(PVBOXVR_SCR_COMPOSITOR_ENTRY pEntry, PCRTRECT pRect, CR_TEXDATA *pTex,
@@ -191,8 +191,8 @@ DECLINLINE(PCRTRECT) CrVrScrCompositorRectGet(PCVBOXVR_SCR_COMPOSITOR pComposito
 VBOXVREGDECL(void) CrVrScrCompositorClear(PVBOXVR_SCR_COMPOSITOR pCompositor);
 VBOXVREGDECL(void) CrVrScrCompositorRegionsClear(PVBOXVR_SCR_COMPOSITOR pCompositor, bool *pfChanged);
 
-typedef DECLCALLBACK(VBOXVR_SCR_COMPOSITOR_ENTRY*) FNVBOXVR_SCR_COMPOSITOR_ENTRY_FOR(PCVBOXVR_SCR_COMPOSITOR_ENTRY pEntry,
-                                                                                     void *pvContext);
+typedef DECLCALLBACKTYPE(VBOXVR_SCR_COMPOSITOR_ENTRY*, FNVBOXVR_SCR_COMPOSITOR_ENTRY_FOR,(PCVBOXVR_SCR_COMPOSITOR_ENTRY pEntry,
+                                                                                     void *pvContext));
 typedef FNVBOXVR_SCR_COMPOSITOR_ENTRY_FOR *PFNVBOXVR_SCR_COMPOSITOR_ENTRY_FOR;
 
 VBOXVREGDECL(int) CrVrScrCompositorClone(PCVBOXVR_SCR_COMPOSITOR pCompositor, PVBOXVR_SCR_COMPOSITOR pDstCompositor,

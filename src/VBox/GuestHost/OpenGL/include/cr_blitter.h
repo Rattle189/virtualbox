@@ -125,8 +125,8 @@ typedef union CR_BLITTER_FLAGS
 
 struct CR_BLITTER;
 
-typedef DECLCALLBACK(int) FNCRBLT_BLITTER(struct CR_BLITTER *pBlitter, PCVBOXVR_TEXTURE pSrc, PCRTRECT paSrcRect,
-                                          PCRTRECTSIZE pDstSize, PCRTRECT paDstRect, uint32_t cRects, uint32_t fFlags);
+typedef DECLCALLBACKTYPE(int, FNCRBLT_BLITTER,(struct CR_BLITTER *pBlitter, PCVBOXVR_TEXTURE pSrc, PCRTRECT paSrcRect,
+                                          PCRTRECTSIZE pDstSize, PCRTRECT paDstRect, uint32_t cRects, uint32_t fFlags));
 typedef FNCRBLT_BLITTER *PFNCRBLT_BLITTER;
 
 typedef struct CR_BLITTER_SPUITEM
@@ -230,7 +230,7 @@ VBOXBLITTERDECL(void) CrBltPresent(PCR_BLITTER pBlitter);
 /* */
 struct CR_TEXDATA;
 
-typedef DECLCALLBACK(void) FNCRTEXDATA_RELEASED(struct CR_TEXDATA *pTexture);
+typedef DECLCALLBACKTYPE(void, FNCRTEXDATA_RELEASED,(struct CR_TEXDATA *pTexture));
 typedef FNCRTEXDATA_RELEASED *PFNCRTEXDATA_RELEASED;
 
 typedef union CR_TEXDATA_FLAGS

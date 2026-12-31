@@ -262,9 +262,9 @@ typedef VBOXVR_COMPOSITOR_ENTRY const *PCVBOXVR_COMPOSITOR_ENTRY;
 
 struct VBOXVR_COMPOSITOR;
 
-typedef DECLCALLBACK(void) FNVBOXVRCOMPOSITOR_ENTRY_RELEASED(const struct VBOXVR_COMPOSITOR *pCompositor,
+typedef DECLCALLBACKTYPE(void, FNVBOXVRCOMPOSITOR_ENTRY_RELEASED,(const struct VBOXVR_COMPOSITOR *pCompositor,
                                                              PVBOXVR_COMPOSITOR_ENTRY pEntry,
-                                                             PVBOXVR_COMPOSITOR_ENTRY pReplacingEntry);
+                                                             PVBOXVR_COMPOSITOR_ENTRY pReplacingEntry));
 typedef FNVBOXVRCOMPOSITOR_ENTRY_RELEASED *PFNVBOXVRCOMPOSITOR_ENTRY_RELEASED;
 
 typedef struct VBOXVR_COMPOSITOR
@@ -275,8 +275,8 @@ typedef struct VBOXVR_COMPOSITOR
 typedef VBOXVR_COMPOSITOR *PVBOXVR_COMPOSITOR;
 typedef VBOXVR_COMPOSITOR const *PCVBOXVR_COMPOSITOR;
 
-typedef DECLCALLBACK(bool) FNVBOXVRCOMPOSITOR_VISITOR(PVBOXVR_COMPOSITOR pCompositor, PVBOXVR_COMPOSITOR_ENTRY pEntry,
-                                                      void *pvVisitor);
+typedef DECLCALLBACKTYPE(bool, FNVBOXVRCOMPOSITOR_VISITOR,(PVBOXVR_COMPOSITOR pCompositor, PVBOXVR_COMPOSITOR_ENTRY pEntry,
+                                                      void *pvVisitor));
 typedef FNVBOXVRCOMPOSITOR_VISITOR *PFNVBOXVRCOMPOSITOR_VISITOR;
 
 VBOXVREGDECL(void) VBoxVrCompositorInit(PVBOXVR_COMPOSITOR pCompositor, PFNVBOXVRCOMPOSITOR_ENTRY_RELEASED pfnEntryReleased);

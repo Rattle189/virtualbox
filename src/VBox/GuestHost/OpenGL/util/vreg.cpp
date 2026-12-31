@@ -185,7 +185,7 @@ VBOXVREGDECL(void) VBoxVrTerm(void)
 #endif
 }
 
-typedef DECLCALLBACK(int) FNVBOXVR_CB_COMPARATOR(PCVBOXVR_REG pReg1, PCVBOXVR_REG pReg2);
+typedef DECLCALLBACKTYPE(int, FNVBOXVR_CB_COMPARATOR,(PCVBOXVR_REG pReg1, PCVBOXVR_REG pReg2));
 typedef FNVBOXVR_CB_COMPARATOR *PFNVBOXVR_CB_COMPARATOR;
 
 static DECLCALLBACK(int) vboxVrRegNonintersectedComparator(PCRTRECT pRect1, PCRTRECT pRect2)
@@ -367,8 +367,8 @@ static int vboxVrListRegIntersectSubstNoJoin(PVBOXVR_LIST pList1, PVBOXVR_REG pR
  * @returns Entry to be used for continuing the rectangles iterations being made currently on the callback call.
  *          ListHead is returned to break the current iteration
  * @param   ppNext      specifies next reg entry to be used for iteration. the default is pReg1->ListEntry.pNext */
-typedef DECLCALLBACK(PRTLISTNODE) FNVBOXVR_CB_INTERSECTED_VISITOR(PVBOXVR_LIST pList1, PVBOXVR_REG pReg1,
-                                                                  PCRTRECT pRect2, void *pvContext, PRTLISTNODE *ppNext);
+typedef DECLCALLBACKTYPE(PRTLISTNODE, FNVBOXVR_CB_INTERSECTED_VISITOR,(PVBOXVR_LIST pList1, PVBOXVR_REG pReg1,
+                                                                  PCRTRECT pRect2, void *pvContext, PRTLISTNODE *ppNext));
 typedef FNVBOXVR_CB_INTERSECTED_VISITOR *PFNVBOXVR_CB_INTERSECTED_VISITOR;
 
 static void vboxVrListVisitIntersected(PVBOXVR_LIST pList1, uint32_t cRects, PCRTRECT aRects,
@@ -405,7 +405,7 @@ static void vboxVrListVisitIntersected(PVBOXVR_LIST pList1, uint32_t cRects, PCR
  * @returns Entry to be iterated next. ListHead is returned to break the
  *          iteration
  */
-typedef DECLCALLBACK(PRTLISTNODE) FNVBOXVR_CB_NONINTERSECTED_VISITOR(PVBOXVR_LIST pList1, PVBOXVR_REG pReg1, void *pvContext);
+typedef DECLCALLBACKTYPE(PRTLISTNODE, FNVBOXVR_CB_NONINTERSECTED_VISITOR,(PVBOXVR_LIST pList1, PVBOXVR_REG pReg1, void *pvContext));
 typedef FNVBOXVR_CB_NONINTERSECTED_VISITOR *PFNVBOXVR_CB_NONINTERSECTED_VISITOR;
 
 static void vboxVrListVisitNonintersected(PVBOXVR_LIST pList1, uint32_t cRects, PCRTRECT aRects,
