@@ -39,8 +39,8 @@ DECLEXPORT(void) crDmpDumpStrDbgPrint(struct CR_DUMPER * pDumper, const char*psz
 
 struct CR_DUMPER;
 
-typedef DECLCALLBACKPTR(void, PFNCRDUMPIMG)(struct CR_DUMPER * pDumper, CR_BLITTER_IMG *pImg, const char*pszEntryDesc);
-typedef DECLCALLBACKPTR(void, PFNCRDUMPSTR)(struct CR_DUMPER * pDumper, const char*pszStr);
+typedef DECLCALLBACKPTR(void, PFNCRDUMPIMG, (struct CR_DUMPER * pDumper, CR_BLITTER_IMG *pImg, const char*pszEntryDesc));
+typedef DECLCALLBACKPTR(void, PFNCRDUMPSTR, (struct CR_DUMPER * pDumper, const char*pszStr));
 
 typedef struct CR_DUMPER
 {
@@ -166,7 +166,7 @@ VBOXDUMPDECL(int) crRecAlphaImgCreate(const CR_BLITTER_IMG *pImg, CR_BLITTER_IMG
 VBOXDUMPDECL(void) crRecAlphaImgDestroy(CR_BLITTER_IMG *pImg);
 
 
-typedef DECLCALLBACKPTR(GLuint, PFNCRDUMPGETHWID)(void *pvObj);
+typedef DECLCALLBACKPTR(GLuint, PFNCRDUMPGETHWID, (void *pvObj));
 void* crDmpHashtableSearchByHwid(CRHashTable *pHash, GLuint hwid, PFNCRDUMPGETHWID pfnGetHwid, unsigned long *pKey);
 
 RT_C_DECLS_END

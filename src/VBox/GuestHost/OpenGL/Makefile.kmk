@@ -26,11 +26,8 @@ BLDDIRS += \
 	$(VBOX_PATH_CROGL_GENFILES)/ \
 	$(VBOX_PATH_CROGL_GENFILES)/state/
 
-ifdef VBOX_WITH_ADDITIONS
- ifn1of ($(KBUILD_TARGET), darwin os2)
-  VBOX_WITH_CROGL_ADDITIONS = 1
- endif
-endif
+# The guest side is not ported; guests run the stock 6.0.24 Guest Additions.
+VBOX_WITH_CROGL_ADDITIONS :=
 
 ifdef VBOX_WITH_CROGL_ADDITIONS
  LIBRARIES += VBoxOGLcrpacker VBoxOGLspuload VBoxOGLcrstate VBoxOGLcrutil VBoxOGLerrorspu

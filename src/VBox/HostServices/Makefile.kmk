@@ -47,6 +47,11 @@ endif
 ifdef VBOX_WITH_DRAG_AND_DROP
  include $(PATH_SUB_CURRENT)/DragAndDrop/Makefile.kmk
 endif
+ifdef VBOX_WITH_CROGL
+ if1of ($(KBUILD_TARGET), linux)
+  include $(PATH_SUB_CURRENT)/SharedOpenGL/Makefile.kmk
+ endif
+endif
 ifdef VBOX_WITH_HOST_CHANNEL
  include $(PATH_SUB_CURRENT)/HostChannel/Makefile.kmk
 endif

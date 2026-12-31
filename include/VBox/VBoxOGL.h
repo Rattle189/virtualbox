@@ -51,4 +51,8 @@
  * for scaling factor manipulations. */
 #define VBOX_OGL_SCALE_FACTOR_MULTIPLIER 10000.0
 
+/** Minimum and maximum values for the OpenGL scale factor (legacy Chromium 3D). */
+#define VBOX_OGL_SCALE_FACTOR_MIN        0.01
+#define VBOX_OGL_SCALE_FACTOR_MAX        10.0
+
 #endif /* !VBOX_INCLUDED_VBoxOGL_h */

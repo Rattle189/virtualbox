@@ -47,7 +47,7 @@ extern "C" {
 /** @todo must match MaxGuestMonitors from SchemaDefs.h*/
 #define CR_MAX_GUEST_MONITORS VBOX_VIDEO_MAX_SCREENS
 
-typedef DECLCALLBACKPTR(void, PFNCRSERVERPRESENTFBO) (void *data, int32_t screenId, int32_t x, int32_t y, uint32_t w, uint32_t h);
+typedef DECLCALLBACKPTR(void, PFNCRSERVERPRESENTFBO, (void *data, int32_t screenId, int32_t x, int32_t y, uint32_t w, uint32_t h));
 
 /* Callbacks for output of the rendered frames.
  *
@@ -130,9 +130,9 @@ typedef struct CR_SERVER_RPW_CTL {
 
 struct CR_SERVER_RPW_ENTRY;
 
-typedef DECLCALLBACKPTR(void, PFNCR_SERVER_RPW_DATA) (const struct CR_SERVER_RPW_ENTRY* pEntry, void *pvEntryTexData);
+typedef DECLCALLBACKPTR(void, PFNCR_SERVER_RPW_DATA, (const struct CR_SERVER_RPW_ENTRY* pEntry, void *pvEntryTexData));
 
-typedef DECLCALLBACKPTR(void, PFNCRSERVERNOTIFYEVENT) (int32_t screenId, uint32_t uEvent, void* pvData, uint32_t cbData);
+typedef DECLCALLBACKPTR(void, PFNCRSERVERNOTIFYEVENT, (int32_t screenId, uint32_t uEvent, void* pvData, uint32_t cbData));
 
 typedef struct CR_SERVER_RPW_ENTRY
 {

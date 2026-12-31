@@ -33,6 +33,10 @@ ifdef VBOX_WITH_HGSMI
  include $(PATH_SUB_CURRENT)/HGSMI/Makefile.kmk
 endif
 
+ifdef VBOX_WITH_CROGL
+ include $(PATH_SUB_CURRENT)/OpenGL/Makefile.kmk
+endif
+
 ifdef VBOX_WITH_DRAG_AND_DROP
  include $(PATH_SUB_CURRENT)/DragAndDrop/Makefile.kmk
 endif

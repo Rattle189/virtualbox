@@ -1087,7 +1087,7 @@ static int svcHostCallPerform(uint32_t u32Function, uint32_t cParms, VBOXHGCMSVC
                     do {
                         /* determine if the framebuffer is functional */
                         com::SafeArray<BYTE> data;
-                        rc = pFramebuffer->Notify3DEvent(VBOX3D_NOTIFY_EVENT_TYPE_TEST_FUNCTIONAL, ComSafeArrayAsInParam(data));
+                        rc = pFramebuffer->Notify3DEvent(VBOX3D_NOTIFY_TYPE_TEST_FUNCTIONAL, ComSafeArrayAsInParam(data));
 
                         if (rc == S_OK)
                             CHECK_ERROR_BREAK(pFramebuffer, COMGETTER(WinId)(&winId));

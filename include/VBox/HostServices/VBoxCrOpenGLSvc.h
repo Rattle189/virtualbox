@@ -390,13 +390,13 @@ typedef struct
     uint32_t height;
 } CRVBOXHGCMVIEWPORT;
 
-typedef DECLCALLBACKPTR(void, PFNCRSCREENSHOTREPORT)(void *pvCtx, uint32_t uScreen,
+typedef DECLCALLBACKPTR(void, PFNCRSCREENSHOTREPORT, (void *pvCtx, uint32_t uScreen,
                 uint32_t x, uint32_t y, uint32_t uBitsPerPixel,
                 uint32_t uBytesPerLine, uint32_t uGuestWidth, uint32_t uGuestHeight,
-                uint8_t *pu8BufferAddress, uint64_t u64TimeStamp);
+                uint8_t *pu8BufferAddress, uint64_t u64TimeStamp));
 
-typedef DECLCALLBACKPTR(bool, PFNCRSCREENSHOTBEGIN)(void *pvCtx, uint32_t uScreen, uint64_t u64TimeStamp);
-typedef DECLCALLBACKPTR(void, PFNCRSCREENSHOTEND)(void *pvCtx, uint32_t uScreen, uint64_t u64TimeStamp);
+typedef DECLCALLBACKPTR(bool, PFNCRSCREENSHOTBEGIN, (void *pvCtx, uint32_t uScreen, uint64_t u64TimeStamp));
+typedef DECLCALLBACKPTR(void, PFNCRSCREENSHOTEND, (void *pvCtx, uint32_t uScreen, uint64_t u64TimeStamp));
 
 #define CRSCREEN_ALL (0xffffffff)
 

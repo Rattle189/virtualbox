@@ -325,8 +325,8 @@ void CrFbDisplayWindow::onUpdateEnd()
     if (RT_BOOL(mFlags.fNeVisible) != fVisible || mFlags.fNeForce)
     {
         crVBoxServerNotifyEvent(mu32Screen,
-                                fVisible? VBOX3D_NOTIFY_EVENT_TYPE_3DDATA_VISIBLE:
-                                          VBOX3D_NOTIFY_EVENT_TYPE_3DDATA_HIDDEN,
+                                fVisible? VBOX3D_NOTIFY_TYPE_3DDATA_VISIBLE:
+                                          VBOX3D_NOTIFY_TYPE_3DDATA_HIDDEN,
                                 NULL, 0);
         mFlags.fNeVisible = fVisible;
         mFlags.fNeForce = 0;

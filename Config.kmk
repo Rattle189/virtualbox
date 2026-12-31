@@ -667,6 +667,11 @@ VBOX_WITH_VMSVGA = 1
 if1of ($(KBUILD_TARGET), darwin linux win)
  VBOX_WITH_VMSVGA3D = 1
 endif
+# Enable the legacy Chromium OpenGL 3D path for VBoxVGA/VBoxSVGA-less guests
+# (ported back from 6.0.24, where it was last shipped).
+if1of ($(KBUILD_TARGET), linux)
+ VBOX_WITH_CROGL = 1
+endif
 # Enable vmsvga (svga2) graphics device variant, 3D part, VGPU10 DX commands
 ifdef VBOX_WITH_VMSVGA3D
  VBOX_WITH_VMSVGA3D_DX = 1
@@ -3212,6 +3217,23 @@ VBOX_PATH_X11_ROOT      = $(PATH_ROOT)/src/VBox/Additions/x11/x11include
 #
 VBOX_GRAPHICS_INCS = $(PATH_ROOT)/include/VBox/Graphics
 
+
+#
+# crOpenGL related paths and variables.
+#
+ifdef VBOX_WITH_CROGL
+ # The host side of the Chromium command transport (HGCM and VDMA/HGSMI).
+ VBOX_WITH_CRHGSMI = 1
+
+ VBOX_PATH_CROGL_GLAPI       = $(PATH_ROOT)/src/VBox/GuestHost/OpenGL/glapi_parser
+ VBOX_PATH_CROGL_GENFILES    = $(PATH_OBJ)/VBoxOGLgen
+ VBOX_PATH_CROGL_INCLUDE     = $(PATH_ROOT)/src/VBox/GuestHost/OpenGL/include
+ VBOX_CROGL_API_FILES        = $(VBOX_PATH_CROGL_GLAPI)/apiutil.py $(VBOX_PATH_CROGL_GLAPI)/APIspec.txt
+ VBOX_CROGL_PYTHON_ENV       = $(REDIRECT) $(if $1,-E 'PYTHONPATH=$1',) $(if $2,-o '$2',) -0 '$(if $3,$3,/dev/null)' --
+ VBOX_PATH_CROGL_PYTHON_INCLUDE = $(VBOX_PATH_CROGL_GLAPI):$(PATH_ROOT)/src/VBox/GuestHost/OpenGL/packer:$(PATH_ROOT)/src/VBox/HostServices/SharedOpenGL/crserverlib
+ # The host side always builds against the system GL headers.
+ VBOX_GL_INCS =
+endif
 
 # The icons to use.
 ifdef VBOX_OSE
@@ -7460,6 +7482,25 @@ TEMPLATE_VBoxR3DllNonPedantic-x86_BLD_TRG_ARCH = x86
 TEMPLATE_VBoxR3DllNonPedantic-x86_DEFS      = $(filter-out HC_ARCH_BITS%,$(TEMPLATE_VBoxR3DllNonPedantic_DEFS)) \
 	HC_ARCH_BITS=32 ARCH_BITS=32
 
+
+#
+# Template for building OpenGL host dlls (legacy Chromium 3D path).
+#
+TEMPLATE_VBOXCROGLR3HOSTDLL                  = VBox OpenGL Host DLLs
+TEMPLATE_VBOXCROGLR3HOSTDLL_EXTENDS          = VBoxR3DllNonPedantic
+TEMPLATE_VBOXCROGLR3HOSTDLL_EXTENDS_BY       = prepending
+TEMPLATE_VBOXCROGLR3HOSTDLL_DEFS             = VBOX_WITH_HGCM UNPACKS
+TEMPLATE_VBOXCROGLR3HOSTDLL_DEFS.linux       = Linux=1 _GNU_SOURCE
+TEMPLATE_VBOXCROGLR3HOSTDLL_INCS             = $(VBOX_PATH_CROGL_INCLUDE) $(VBOX_PATH_CROGL_GENFILES)
+TEMPLATE_VBOXCROGLR3HOSTDLL_LDFLAGS.linux    = -Wl,--no-as-needed
+TEMPLATE_VBOXCROGLR3HOSTDLL_BLDDIRS          = $(VBOX_PATH_CROGL_GENFILES)/
+
+#
+# Template for building OpenGL host libraries.
+#
+TEMPLATE_VBOXCROGLR3HOSTLIB         = VBox OpenGL Host Libraries
+TEMPLATE_VBOXCROGLR3HOSTLIB_EXTENDS = VBOXCROGLR3HOSTDLL
+TEMPLATE_VBOXCROGLR3HOSTLIB_INST    = $(INST_LIB)
 
 #
 # Same as VBoxR3DllNonPedantic, only it optimizes debug builds.
