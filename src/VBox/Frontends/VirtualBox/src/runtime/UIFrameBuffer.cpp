@@ -927,9 +927,9 @@ STDMETHODIMP UIFrameBufferPrivate::Notify3DEvent(ULONG uType, ComSafeArrayIn(BYT
         case VBOX3D_NOTIFY_TYPE_3DDATA_VISIBLE:
         case VBOX3D_NOTIFY_TYPE_3DDATA_HIDDEN:
         {
-            /// @todo wipe out whole case when confirmed
-            // We are no more supporting this, am I right?
-            AssertFailed();
+            /* Sent by the legacy Chromium OpenGL service (VBoxVGA 3D) when its
+             * overlay window appears or disappears; nothing to do on X11. */
+            unlock();
             /* Confirm Notify3DEvent: */
             return S_OK;
         }
