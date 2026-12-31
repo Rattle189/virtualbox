@@ -570,6 +570,10 @@ typedef struct VGASTATER3
     PDMIDISPLAYPORT             IPort;
     /** Status LUN: Leds interface. */
     PDMILEDPORTS                ILeds;
+# ifdef VBOX_WITH_CRHGSMI
+    /** LUN\#0: VBVA callbacks interface (legacy Chromium OpenGL transport). */
+    PDMIDISPLAYVBVACALLBACKS    IVBVACallbacks;
+# endif
 
     /** Pointer to base interface of the driver. */
     R3PTRTYPE(PPDMIBASE)        pDrvBase;
@@ -709,8 +713,10 @@ bool    VBVAIsEnabled(PVGASTATECC pThisCC);
 
 void    VBVARaiseIrq(PPDMDEVINS pDevIns, PVGASTATE pThis, PVGASTATECC pThisCC, uint32_t fFlags);
 
-int     VBVAInfoScreen(PVGASTATE pThis, const VBVAINFOSCREEN RT_UNTRUSTED_VOLATILE_HOST *pScreen);
-#ifdef UNUSED_FUNCTION
+int     VBVAInfoScreen(PVGASTATECC pThisCC, const VBVAINFOSCREEN RT_UNTRUSTED_VOLATILE_GUEST *pScreen);
+int     VBVAInfoView(PVGASTATE pThis, PVGASTATECC pThisCC, const VBVAINFOVIEW RT_UNTRUSTED_VOLATILE_GUEST *pView);
+DECLCALLBACK(int) vgaR3UpdateDisplayAllEx(PVGASTATECC pThisCC, bool fFailOnResize);
+#if defined(UNUSED_FUNCTION) || defined(VBOX_WITH_CRHGSMI)
 int     VBVAGetInfoViewAndScreen(PVGASTATE pThis, PVGASTATECC pThisCC, uint32_t u32ViewIndex,
                                  VBVAINFOVIEW *pView, VBVAINFOSCREEN *pScreen);
 #endif
@@ -734,6 +740,26 @@ int vboxVDMASaveStateExecDone(struct VBOXVDMAHOST *pVdma);
 int vboxVDMASaveStateExecPerform(PCPDMDEVHLPR3 pHlp, struct VBOXVDMAHOST *pVdma, PSSMHANDLE pSSM);
 int vboxVDMASaveLoadExecPerform(PCPDMDEVHLPR3 pHlp, struct VBOXVDMAHOST *pVdma, PSSMHANDLE pSSM, uint32_t u32Version);
 int vboxVDMASaveLoadDone(struct VBOXVDMAHOST *pVdma);
+
+# ifdef VBOX_WITH_CRHGSMI
+/** Converts a PDMIDISPLAYVBVACALLBACKS pointer to the ring-3 VGA state. */
+#  define PPDMIDISPLAYVBVACALLBACKS_2_PVGASTATECC(a_pInterface) RT_FROM_MEMBER(a_pInterface, VGASTATECC, IVBVACallbacks)
+DECLCALLBACK(int) vboxVDMACrHgsmiCommandCompleteAsync(PPDMIDISPLAYVBVACALLBACKS pInterface,
+                                                      PVBOXVDMACMD_CHROMIUM_CMD pCmd, int rc);
+DECLCALLBACK(int) vboxVDMACrHgsmiControlCompleteAsync(PPDMIDISPLAYVBVACALLBACKS pInterface,
+                                                      PVBOXVDMACMD_CHROMIUM_CTL pCmd, int rc);
+DECLCALLBACK(int) vboxCmdVBVACmdHostCtl(PPDMIDISPLAYVBVACALLBACKS pInterface,
+                                        struct VBOXCRCMDCTL *pCmd, uint32_t cbCmd,
+                                        PFNCRCTLCOMPLETION pfnCompletion,
+                                        void *pvCompletion);
+DECLCALLBACK(int) vboxCmdVBVACmdHostCtlSync(PPDMIDISPLAYVBVACALLBACKS pInterface,
+                                            struct VBOXCRCMDCTL *pCmd, uint32_t cbCmd);
+int  vboxCmdVBVACmdSubmit(PVGASTATECC pThisCC);
+int  vboxCmdVBVACmdFlush(PVGASTATECC pThisCC);
+int  vboxCmdVBVACmdCtl(PVGASTATECC pThisCC, VBOXCMDVBVA_CTL RT_UNTRUSTED_VOLATILE_GUEST *pCtl, uint32_t cbCtl);
+void vboxCmdVBVATimerRefresh(PVGASTATECC pThisCC);
+bool vboxCmdVBVAIsEnabled(PVGASTATECC pThisCC);
+# endif /* VBOX_WITH_CRHGSMI */
 # endif /* VBOX_WITH_VDMA */
 
 #endif /* VBOX_WITH_HGSMI */

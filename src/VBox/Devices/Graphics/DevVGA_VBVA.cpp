@@ -1382,7 +1382,19 @@ static int vbvaInfoScreen(PVGASTATECC pThisCC, const VBVAINFOSCREEN RT_UNTRUSTED
     return VINF_SUCCESS;
 }
 
-#ifdef UNUSED_FUNCTION
+#if defined(UNUSED_FUNCTION) || defined(VBOX_WITH_CRHGSMI)
+/** Public wrapper around vbvaInfoView for the VDMA code. */
+int VBVAInfoView(PVGASTATE pThis, PVGASTATECC pThisCC, const VBVAINFOVIEW RT_UNTRUSTED_VOLATILE_GUEST *pView)
+{
+    return vbvaInfoView(pThis, pThisCC, pView);
+}
+
+/** Public wrapper around vbvaInfoScreen for the VDMA code. */
+int VBVAInfoScreen(PVGASTATECC pThisCC, const VBVAINFOSCREEN RT_UNTRUSTED_VOLATILE_GUEST *pScreen)
+{
+    return vbvaInfoScreen(pThisCC, pScreen);
+}
+
 int VBVAGetInfoViewAndScreen(PVGASTATE pThis, PVGASTATECC pThisCC, uint32_t u32ViewIndex, VBVAINFOVIEW *pView, VBVAINFOSCREEN *pScreen)
 {
     if (u32ViewIndex >= pThis->cMonitors)
@@ -1570,6 +1582,27 @@ static DECLCALLBACK(int) vbvaChannelHandler(void *pvHandler, uint16_t u16Channel
 
     switch (u16ChannelInfo)
     {
+#ifdef VBOX_WITH_CRHGSMI
+        case VBVA_CMDVBVA_SUBMIT:
+            rc = vboxCmdVBVACmdSubmit(pThisCC);
+            break;
+
+        case VBVA_CMDVBVA_FLUSH:
+            rc = vboxCmdVBVACmdFlush(pThisCC);
+            break;
+
+        case VBVA_CMDVBVA_CTL:
+            if (cbBuffer >= VBoxSHGSMIBufferHeaderSize() + sizeof(VBOXCMDVBVA_CTL))
+            {
+                VBOXCMDVBVA_CTL RT_UNTRUSTED_VOLATILE_GUEST *pCtl
+                    = (VBOXCMDVBVA_CTL RT_UNTRUSTED_VOLATILE_GUEST *)VBoxSHGSMIBufferData((VBOXSHGSMIHEADER RT_UNTRUSTED_VOLATILE_GUEST *)pvBuffer);
+                rc = vboxCmdVBVACmdCtl(pThisCC, pCtl, cbBuffer - VBoxSHGSMIBufferHeaderSize());
+            }
+            else
+                rc = VERR_INVALID_PARAMETER;
+            break;
+#endif /* VBOX_WITH_CRHGSMI */
+
 #ifdef VBOX_WITH_VDMA
         case VBVA_VDMA_CMD:
             if (cbBuffer >= VBoxSHGSMIBufferHeaderSize() + sizeof(VBOXVDMACBUF_DR))
@@ -1612,6 +1645,9 @@ static DECLCALLBACK(int) vbvaChannelHandler(void *pvHandler, uint16_t u16Channel
         case VBVA_INFO_VIEW:
             /* Expect at least one VBVAINFOVIEW structure. */
             rc = VERR_INVALID_PARAMETER;
+#ifdef VBOX_WITH_CRHGSMI
+            ASSERT_GUEST_MSG_BREAK(!vboxCmdVBVAIsEnabled(pThisCC), ("VBVA_INFO_VIEW is not acceptable for CmdVbva\n"));
+#endif
             if (cbBuffer >= sizeof(VBVAINFOVIEW))
             {
                 /* Guest submits an array of VBVAINFOVIEW structures. */
@@ -1643,12 +1679,18 @@ static DECLCALLBACK(int) vbvaChannelHandler(void *pvHandler, uint16_t u16Channel
 
         case VBVA_INFO_SCREEN:
             rc = VERR_INVALID_PARAMETER;
+#ifdef VBOX_WITH_CRHGSMI
+            ASSERT_GUEST_MSG_BREAK(!vboxCmdVBVAIsEnabled(pThisCC), ("VBVA_INFO_SCREEN is not acceptable for CmdVbva\n"));
+#endif
             if (cbBuffer >= sizeof(VBVAINFOSCREEN))
                 rc = vbvaInfoScreen(pThisCC, (VBVAINFOSCREEN RT_UNTRUSTED_VOLATILE_GUEST *)pvBuffer);
             break;
 
         case VBVA_ENABLE:
             rc = VERR_INVALID_PARAMETER;
+#ifdef VBOX_WITH_CRHGSMI
+            ASSERT_GUEST_MSG_BREAK(!vboxCmdVBVAIsEnabled(pThisCC), ("VBVA_ENABLE is not acceptable for CmdVbva\n"));
+#endif
             if (cbBuffer >= sizeof(VBVAENABLE))
             {
                 VBVAENABLE RT_UNTRUSTED_VOLATILE_GUEST *pVbvaEnable = (VBVAENABLE RT_UNTRUSTED_VOLATILE_GUEST *)pvBuffer;

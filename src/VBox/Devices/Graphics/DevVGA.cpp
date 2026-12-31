@@ -5025,7 +5025,9 @@ static DECLCALLBACK(void *) vgaR3PortQueryInterface(PPDMIBASE pInterface, const 
     PVGASTATECC pThisCC = RT_FROM_MEMBER(pInterface, VGASTATECC, IBase);
     PDMIBASE_RETURN_INTERFACE(pszIID, PDMIBASE, &pThisCC->IBase);
     PDMIBASE_RETURN_INTERFACE(pszIID, PDMIDISPLAYPORT, &pThisCC->IPort);
-    /* pThisCC->IVBVACallbacks not used currently. */
+# ifdef VBOX_WITH_CRHGSMI
+    PDMIBASE_RETURN_INTERFACE(pszIID, PDMIDISPLAYVBVACALLBACKS, &pThisCC->IVBVACallbacks);
+# endif
     PDMIBASE_RETURN_INTERFACE(pszIID, PDMILEDPORTS, &pThisCC->ILeds);
     return NULL;
 }
@@ -5173,6 +5175,16 @@ static int vgaR3UpdateDisplayAllInternal(PPDMDEVINS pDevIns, PVGASTATE pThis, PV
                               true /*reset_dirty*/, pThisCC->pDrv, &pThis->graphic_mode);
 }
 
+
+static DECLCALLBACK(int) vgaR3PortUpdateDisplayAll(PPDMIDISPLAYPORT pInterface, bool fFailOnResize);
+
+/**
+ * Updates the whole display; used by the VDMA code (also via VMR3ReqCall).
+ */
+DECLCALLBACK(int) vgaR3UpdateDisplayAllEx(PVGASTATECC pThisCC, bool fFailOnResize)
+{
+    return vgaR3PortUpdateDisplayAll(&pThisCC->IPort, fFailOnResize);
+}
 
 /**
  * @interface_method_impl{PDMIDISPLAYPORT,pfnUpdateDisplayAll}
@@ -5978,6 +5990,10 @@ static DECLCALLBACK(void) vgaR3TimerRefresh(PPDMDEVINS pDevIns, TMTIMERHANDLE hT
 
     if (pThis->cMilliesRefreshInterval)
         PDMDevHlpTimerSetMillies(pDevIns, hTimer, pThis->cMilliesRefreshInterval);
+
+# ifdef VBOX_WITH_CRHGSMI
+    vboxCmdVBVATimerRefresh(pThisCC);
+# endif
 
 # ifdef VBOX_WITH_VMSVGA
     /*
@@ -7073,6 +7089,12 @@ static DECLCALLBACK(int)   vgaR3Construct(PPDMDEVINS pDevIns, int iInstance, PCF
     pThisCC->IPort.pfnReleaseOutputTarget        = vgaR3PortReleaseOutputTarget;
 
     pThisCC->ILeds.pfnQueryStatusLed    = vgaR3PortQueryStatusLed;
+# ifdef VBOX_WITH_CRHGSMI
+    pThisCC->IVBVACallbacks.pfnCrHgsmiCommandCompleteAsync = vboxVDMACrHgsmiCommandCompleteAsync;
+    pThisCC->IVBVACallbacks.pfnCrHgsmiControlCompleteAsync = vboxVDMACrHgsmiControlCompleteAsync;
+    pThisCC->IVBVACallbacks.pfnCrCtlSubmit                 = vboxCmdVBVACmdHostCtl;
+    pThisCC->IVBVACallbacks.pfnCrCtlSubmitSync             = vboxCmdVBVACmdHostCtlSync;
+# endif
     pThis->Led3D.u32Magic               = PDMLED_MAGIC;
 
     /*

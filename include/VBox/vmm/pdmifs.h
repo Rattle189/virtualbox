@@ -974,6 +974,14 @@ typedef struct VBVAINFOVIEW *PVBVAINFOVIEW;
 typedef const struct VBVAINFOVIEW *PCVBVAINFOVIEW;
 typedef struct VBVAHOSTFLAGS *PVBVAHOSTFLAGS;
 
+struct VBOXVDMACMD_CHROMIUM_CMD; /* <- chromium [hgsmi] command */
+struct VBOXVDMACMD_CHROMIUM_CTL; /* <- chromium [hgsmi] command */
+struct VBOXCRCMDCTL;
+/** Completion callback for legacy Chromium OpenGL control commands. */
+typedef DECLCALLBACKTYPE(void, FNCRCTLCOMPLETION,(struct VBOXCRCMDCTL *pCmd, uint32_t cbCmd, int rc,  void *pvCompletion));
+/** Pointer to a completion callback for legacy Chromium OpenGL control commands. */
+typedef FNCRCTLCOMPLETION *PFNCRCTLCOMPLETION;
+
 /** Pointer to a display connector interface. */
 typedef struct PDMIDISPLAYCONNECTOR *PPDMIDISPLAYCONNECTOR;
 
@@ -1279,9 +1287,51 @@ typedef struct PDMIDISPLAYCONNECTOR
                                                           uint32_t uScreenId,
                                                           uint64_t u64OutputTargetToken));
 
+    /** @name Legacy Chromium OpenGL (VBoxVGA 3D) command transport.
+     * These may be NULL when the legacy 3D service is not available.
+     * @{ */
+    /**
+     * Process the guest chromium command.
+     *
+     * @param   pInterface          Pointer to this interface.
+     * @param   pCmd                The chromium command to be processed.
+     * @param   cbCmd               Size of the command.
+     * @thread  EMT
+     */
+    DECLR3CALLBACKMEMBER(void, pfnCrHgsmiCommandProcess,(PPDMIDISPLAYCONNECTOR pInterface,
+                                                         struct VBOXVDMACMD_CHROMIUM_CMD RT_UNTRUSTED_VOLATILE_GUEST *pCmd,
+                                                         uint32_t cbCmd));
+
+    /**
+     * Process the guest chromium control command.
+     *
+     * @param   pInterface          Pointer to this interface.
+     * @param   pCtl                The chromium control command to be processed.
+     * @param   cbCtl               Size of the command.
+     * @thread  EMT
+     */
+    DECLR3CALLBACKMEMBER(void, pfnCrHgsmiControlProcess,(PPDMIDISPLAYCONNECTOR pInterface,
+                                                         struct VBOXVDMACMD_CHROMIUM_CTL RT_UNTRUSTED_VOLATILE_GUEST *pCtl,
+                                                         uint32_t cbCtl));
+
+    /**
+     * Submit a host chromium control command to the 3D HGCM service.
+     *
+     * @returns VBox status code.
+     * @param   pInterface          Pointer to this interface.
+     * @param   pCmd                The control command.
+     * @param   cbCmd               Size of the command.
+     * @param   pfnCompletion       Completion callback.
+     * @param   pvCompletion        User argument for the completion callback.
+     * @thread  EMT
+     */
+    DECLR3CALLBACKMEMBER(int, pfnCrHgcmCtlSubmit,(PPDMIDISPLAYCONNECTOR pInterface, struct VBOXCRCMDCTL *pCmd, uint32_t cbCmd,
+                                                  PFNCRCTLCOMPLETION pfnCompletion, void *pvCompletion));
+    /** @} */
+
 } PDMIDISPLAYCONNECTOR;
 /** PDMIDISPLAYCONNECTOR interface ID. */
-#define PDMIDISPLAYCONNECTOR_IID                "0ca21275-42f9-4964-a73a-9973bf12c63d"
+#define PDMIDISPLAYCONNECTOR_IID                "0ca21275-42f9-4964-a73a-9973bf12c64e"
 
 
 /** Pointer to a secret key interface. */
@@ -2476,6 +2526,35 @@ typedef struct PDMIHGCMCONNECTOR
 # define PDMIHGCMCONNECTOR_IID                  "33cb5c91-6a4a-4ad9-3fec-d1f7d413c4a5"
 
 #endif /* VBOX_WITH_HGCM */
+
+/** Pointer to a display VBVA callbacks interface. */
+typedef struct PDMIDISPLAYVBVACALLBACKS *PPDMIDISPLAYVBVACALLBACKS;
+/**
+ * Display VBVA callbacks interface (up).
+ *
+ * Implemented by the VGA device for the legacy Chromium OpenGL (VBoxVGA 3D)
+ * command transport.
+ */
+typedef struct PDMIDISPLAYVBVACALLBACKS
+{
+    /** Completes a guest chromium command asynchronously. */
+    DECLR3CALLBACKMEMBER(int, pfnCrHgsmiCommandCompleteAsync,(PPDMIDISPLAYVBVACALLBACKS pInterface,
+                                                              struct VBOXVDMACMD_CHROMIUM_CMD *pCmd, int rc));
+
+    /** Completes a guest chromium control command asynchronously. */
+    DECLR3CALLBACKMEMBER(int, pfnCrHgsmiControlCompleteAsync,(PPDMIDISPLAYVBVACALLBACKS pInterface,
+                                                              struct VBOXVDMACMD_CHROMIUM_CTL *pCmd, int rc));
+
+    /** Submits a host control command to the chromium command thread. */
+    DECLR3CALLBACKMEMBER(int, pfnCrCtlSubmit,(PPDMIDISPLAYVBVACALLBACKS pInterface, struct VBOXCRCMDCTL *pCmd, uint32_t cbCmd,
+                                              PFNCRCTLCOMPLETION pfnCompletion, void *pvCompletion));
+
+    /** Submits a host control command to the chromium command thread and waits for it. */
+    DECLR3CALLBACKMEMBER(int, pfnCrCtlSubmitSync,(PPDMIDISPLAYVBVACALLBACKS pInterface,
+                                                  struct VBOXCRCMDCTL *pCmd, uint32_t cbCmd));
+} PDMIDISPLAYVBVACALLBACKS;
+/** PDMIDISPLAYVBVACALLBACKS  */
+#define PDMIDISPLAYVBVACALLBACKS_IID            "ddac0bd0-332d-4671-8853-732921a80217"
 
 /** Pointer to a PCI raw connector interface. */
 typedef struct PDMIPCIRAWCONNECTOR *PPDMIPCIRAWCONNECTOR;
