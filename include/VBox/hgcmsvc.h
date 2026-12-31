@@ -604,6 +604,12 @@ DECLINLINE(int) HGCMSvcSSMR3Get(VBOXHGCMSVCPARM *pParm, PSSMHANDLE pSSM, PCVMMR3
 typedef VBOXHGCMSVCPARM *PVBOXHGCMSVCPARM;
 
 
+#ifdef VBOX_WITH_CRHGSMI
+typedef void * HGCMCVSHANDLE;
+
+typedef DECLCALLBACKTYPE(void, HGCMHOSTFASTCALLCB,(int32_t result, uint32_t u32Function, PVBOXHGCMSVCPARM pParam, void *pvContext));
+typedef HGCMHOSTFASTCALLCB *PHGCMHOSTFASTCALLCB;
+#endif
 /** Service specific extension callback.
  *  This callback is called by the service to perform service specific operation.
  *

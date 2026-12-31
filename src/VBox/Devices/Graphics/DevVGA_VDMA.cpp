@@ -3325,7 +3325,9 @@ static int vdmaVBVANotifyEnable(PVGASTATECC pVGAStateCC)
     PVGASTATE pVGAState = PDMDEVINS_2_DATA(pVGAStateCC->pDevIns, PVGASTATE); RT_NOREF(pVGAState);
     for (uint32_t i = 0; i < pVGAState->cMonitors; i++)
     {
-        int rc = pVGAStateCC->pDrv->pfnVBVAEnable(pVGAStateCC->pDrv, i, NULL);
+        int rc = pVGAStateCC->pDrv->pfnCrVBVAEnable
+               ? pVGAStateCC->pDrv->pfnCrVBVAEnable(pVGAStateCC->pDrv, i)
+               : pVGAStateCC->pDrv->pfnVBVAEnable(pVGAStateCC->pDrv, i, NULL);
         if (!RT_SUCCESS(rc))
         {
             WARN(("pfnVBVAEnable failed %Rrc\n", rc));

@@ -43,6 +43,9 @@
 # include <VBox/VBoxNetCfg-win.h>
 #endif
 
+#ifdef VBOX_WITH_CROGL
+# include <VBox/HostServices/VBoxCrOpenGLSvc.h>
+#endif
 #include "ConsoleImpl.h"
 #include "ClipboardImpl.h"
 #include "DisplayImpl.h"
@@ -4084,6 +4087,53 @@ int Console::i_configVmmDev(ComPtr<IMachine> pMachine, BusAssignmentManager *pBu
         }
     }
 #endif /* VBOX_WITH_DRAG_AND_DROP */
+
+#ifdef VBOX_WITH_CROGL
+    /*
+     * crOpenGL: The legacy Chromium OpenGL 3D service for the VBoxVGA adapter.
+     */
+    {
+        BOOL                     fEnabled3D            = FALSE;
+        GraphicsControllerType_T enmGraphicsController = GraphicsControllerType_Null;
+        ComPtr<IGraphicsAdapter> ptrGraphicsAdapter;
+        hrc = pMachine->COMGETTER(GraphicsAdapter)(ptrGraphicsAdapter.asOutParam());                    H();
+        hrc = ptrGraphicsAdapter->IsFeatureEnabled(GraphicsFeature_Acceleration3D, &fEnabled3D);        H();
+        hrc = ptrGraphicsAdapter->COMGETTER(GraphicsControllerType)(&enmGraphicsController);            H();
+
+        if (   fEnabled3D
+            && enmGraphicsController == GraphicsControllerType_VBoxVGA)
+        {
+            LogRel(("Shared OpenGL: This VM uses the legacy, unsupported VBoxVGA 3D acceleration. "
+                    "It exposes a large host attack surface; only run trusted guests.\n"));
+
+            /* Load the service. */
+            vrc = pVMMDev->hgcmLoadService("VBoxSharedCrOpenGL", "VBoxSharedCrOpenGL");
+            if (RT_FAILURE(vrc))
+            {
+                LogRel(("Failed to load Shared OpenGL service, vrc=%Rrc\n", vrc));
+                /* That is not a fatal failure. */
+                vrc = VINF_SUCCESS;
+            }
+            else
+            {
+                LogRel(("Shared OpenGL service loaded -- 3D enabled\n"));
+
+                /* Setup the service. */
+                VBOXHGCMSVCPARM parm;
+                parm.type = VBOX_HGCM_SVC_PARM_PTR;
+
+                parm.u.pointer.addr = (IConsole *)(Console *)this;
+                parm.u.pointer.size = sizeof(IConsole *);
+
+                vrc = pVMMDev->hgcmHostCall("VBoxSharedCrOpenGL", SHCRGL_HOST_FN_SET_CONSOLE,
+                                            SHCRGL_CPARMS_SET_CONSOLE, &parm);
+                if (RT_FAILURE(vrc))
+                    LogRel(("Shared OpenGL: SHCRGL_HOST_FN_SET_CONSOLE failed with %Rrc\n", vrc));
+                vrc = VINF_SUCCESS;
+            }
+        }
+    }
+#endif /* VBOX_WITH_CROGL */
 
     return vrc;
 }

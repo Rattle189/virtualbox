@@ -860,6 +860,12 @@ int PlatformProperties::s_getSupportedGraphicsControllerFeatures(PlatformArchite
                     return VINF_SUCCESS;
 
                 case GraphicsControllerType_VBoxVGA:
+#ifdef VBOX_WITH_CROGL
+                    /* The legacy Chromium OpenGL path (unsupported, ported back from 6.0). */
+                    vecSupportedGraphicsFeatures.push_back(GraphicsFeature_Acceleration3D);
+#endif
+                    return VINF_SUCCESS;
+
                 case GraphicsControllerType_QemuRamFB:
                     /* None supported. */
                     return VINF_SUCCESS;

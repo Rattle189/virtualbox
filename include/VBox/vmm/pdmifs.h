@@ -1327,6 +1327,17 @@ typedef struct PDMIDISPLAYCONNECTOR
      */
     DECLR3CALLBACKMEMBER(int, pfnCrHgcmCtlSubmit,(PPDMIDISPLAYCONNECTOR pInterface, struct VBOXCRCMDCTL *pCmd, uint32_t cbCmd,
                                                   PFNCRCTLCOMPLETION pfnCompletion, void *pvCompletion));
+
+    /**
+     * Enables VBVA for a screen in render thread mode, i.e. the VBVA callbacks
+     * are subsequently made by the Chromium command thread of the device.
+     *
+     * @returns VBox status code.
+     * @param   pInterface          Pointer to this interface.
+     * @param   uScreenId           The screen.
+     * @thread  The Chromium command thread.
+     */
+    DECLR3CALLBACKMEMBER(int, pfnCrVBVAEnable,(PPDMIDISPLAYCONNECTOR pInterface, unsigned uScreenId));
     /** @} */
 
 } PDMIDISPLAYCONNECTOR;

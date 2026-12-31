@@ -2191,6 +2191,27 @@ void ConsoleVRDPServer::remote3DRedirect(bool fEnable)
         /* This will tell the service to disable rediection. */
         RT_ZERO(outputRedirect);
     }
+#if defined(VBOX_WITH_HGCM) && defined(VBOX_WITH_CROGL)
+    VBOXCRCMDCTL_HGCM data;
+    data.Hdr.enmType = VBOXCRCMDCTL_TYPE_HGCM;
+    data.Hdr.u32Function = SHCRGL_HOST_FN_SET_OUTPUT_REDIRECT;
+
+    data.aParms[0].type = VBOX_HGCM_SVC_PARM_PTR;
+    data.aParms[0].u.pointer.addr = &outputRedirect;
+    data.aParms[0].u.pointer.size = sizeof(outputRedirect);
+
+    int rc = mConsole->i_getDisplay()->i_crCtlSubmitSync(&data.Hdr, sizeof (data));
+    if (!RT_SUCCESS(rc))
+    {
+        Log(("SHCRGL_HOST_FN_SET_CONSOLE failed with %Rrc\n", rc));
+        return;
+    }
+
+    LogRel(("VRDE: %s 3D redirect.\n", fEnable? "Enabled": "Disabled"));
+# ifdef DEBUG_misha
+    AssertFailed();
+# endif
+#endif
 #endif
 
     return;

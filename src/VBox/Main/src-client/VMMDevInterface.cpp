@@ -42,6 +42,9 @@
 #ifdef VBOX_WITH_HGCM
 # include "HGCM.h"
 # include "HGCMObjects.h"
+# if defined(RT_OS_DARWIN) && defined(VBOX_WITH_CROGL)
+#  include <VBox/HostServices/VBoxCrOpenGLSvc.h>
+# endif
 #endif
 
 //
@@ -833,6 +836,29 @@ void VMMDev::hgcmShutdown(bool fUvmIsInvalid /*= false*/)
     if (ASMAtomicCmpXchgBool(&m_fHGCMActive, false, true))
         HGCMHostShutdown(fUvmIsInvalid);
 }
+# ifdef VBOX_WITH_CRHGSMI
+int VMMDev::hgcmHostSvcHandleCreate(const char *pszServiceName, HGCMCVSHANDLE * phSvc)
+{
+    if (!hgcmIsActive())
+        return VERR_INVALID_STATE;
+    return HGCMHostSvcHandleCreate(pszServiceName, phSvc);
+}
+
+int VMMDev::hgcmHostSvcHandleDestroy(HGCMCVSHANDLE hSvc)
+{
+    if (!hgcmIsActive())
+        return VERR_INVALID_STATE;
+    return HGCMHostSvcHandleDestroy(hSvc);
+}
+
+int VMMDev::hgcmHostFastCallAsync(HGCMCVSHANDLE hSvc, uint32_t function, PVBOXHGCMSVCPARM pParm,
+                                  PHGCMHOSTFASTCALLCB pfnCompletion, void *pvCompletion)
+{
+    if (!hgcmIsActive())
+        return VERR_INVALID_STATE;
+    return HGCMHostFastCallAsync(hSvc, function, pParm, pfnCompletion, pvCompletion);
+}
+# endif
 
 #endif /* HGCM */
 
